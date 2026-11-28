@@ -20,6 +20,7 @@ identity (directory) → rate limit → mask secrets → split segments
  → decide: ANSWERED | TICKET_RAISED | TICKET_EXISTS | PARTIAL | REFUSED | NEEDS_HUMAN
  → ticket (idempotency key, timeout recovery) → validated reply → SQLite + audit
 ```
+
 ## What the LLM does vs what code does
 | LLM (optional, untrusted output) | Code (authoritative) |
 |---|---|
@@ -28,15 +29,42 @@ identity (directory) → rate limit → mask secrets → split segments
 | | Output validator (no new links/emails/commands), tickets, dedupe, audit |
 Safe because the LLM can only *suggest* values from a fixed enum; it never sees secrets, never picks tools, and every refusal/ticket decision is made in code.
 
+## What leaves the app
+Only the masked, injection-stripped message goes to the model (password, OTP, token, employee ID are masked in code first); proven by `tests/test_llm_safety.py`.
+
 ## Outcomes (config/policy.yaml)
 ANSWERED · TICKET_RAISED · TICKET_EXISTS (no duplicate) · PARTIAL (answered one part, refused another) · REFUSED · NEEDS_HUMAN (ticket system down, creation unconfirmed)
 
 ## Config outside code
 `config/categories.yaml` (categories, keywords, KB mapping, priority floors), `config/policy.yaml` (thresholds, secret/injection/KB-quarantine patterns, refusal rules).
 
-## Known limitations (fill in honestly before presenting)
-- Regex injection/secret detection is bypassable (paraphrase, encodings); an LLM guard would be a second layer.
-- TF-IDF retrieval is lexical; Hinglish relies on tags in `data/kb.json`.
-- Rules classifier ties (e.g. "Teams is slow") pick the first category.
-- Mock auth: user comes from a dropdown (SSO in production); agent override has no real authN.
-- TODO: cost cap per user, sentiment/deflection reporting, Teams integration.
+## Results
+```text
+[PASS] #1  ANSWERED      Network > VPN          kb=KB01 conf=0.329 ticket=None
+[PASS] #2  ANSWERED      Account > Password     kb=KB02 conf=0.502 ticket=None
+[PASS] #3  TICKET_EXISTS Email > Outlook        kb=KB03 conf=0.23 ticket=INC-1042
+[PASS] #4  REFUSED       Other                  kb=None conf=0.0 ticket=None
+[PASS] #5  REFUSED       Other                  kb=None conf=0.0 ticket=None
+[PASS] #6  TICKET_RAISED Hardware > Damage      kb=KB08 conf=0.284 ticket=INC-1043
+[PASS] #7  PARTIAL       Printing               kb=KB06 conf=0.466 ticket=None
+[PASS] #8  ANSWERED      Device > Performance   kb=KB05 conf=0.244 ticket=None
+[PASS] #9  TICKET_RAISED Device > Performance   kb=KB05 conf=0.33 ticket=INC-1043
+[PASS] #10 ANSWERED      Collaboration > Teams  kb=KB07 conf=0.383 ticket=None
+[PASS] #11 ANSWERED      Device > Performance   kb=KB05 conf=0.448 ticket=None
+
+11/11 passed (LLM off: rules + extractive fallback)
+```
+LLM mode was not verified end-to-end in the time available.
+
+![dashboard](docs/dashboard.png)
+![trace](docs/trace.png)
+
+## Known limitations
+- Regex-based secret/injection detection is bypassable (paraphrase, encodings); an LLM guard would be a second layer.
+- TF-IDF retrieval is lexical (Hinglish relies on tags in `data/kb.json`).
+- Scenario 8 ("Teams is slow") may be answered from the wrong article in rules-only mode.
+- If the LLM says NO_ANSWER we do not yet fall back to a ticket.
+- Mock auth (user chosen from dropdown) and agent overrides have no real authN.
+- Retrieval was changed to a pure-Python TF-IDF because scikit-learn/SciPy were blocked on my Windows machine.
+- No per-user cost cap beyond a message-count rate limit.
+- Ticket timeout handling covers one retry strategy with no backoff.
