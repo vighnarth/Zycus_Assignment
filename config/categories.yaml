@@ -1,0 +1,12 @@
+# Category list + routing rules live here, NOT in code.
+# auto_ticket: always raise a ticket (KB article says so). default_priority: floor for priority.
+categories:
+  - {name: "Network > VPN",          kb_ids: [KB01], auto_ticket: false, default_priority: Medium, keywords: [vpn, disconnect]}
+  - {name: "Account > Password",     kb_ids: [KB02], auto_ticket: false, default_priority: Medium, keywords: [password, locked, lockout, "locked out", reset, unlock, login]}
+  - {name: "Email > Outlook",        kb_ids: [KB03], auto_ticket: false, default_priority: Medium, keywords: [outlook, email, mailbox, sync]}
+  - {name: "Software > New request", kb_ids: [KB04], auto_ticket: false, default_priority: Low,    keywords: [install, software, license, "new app"]}
+  - {name: "Device > Performance",   kb_ids: [KB05], auto_ticket: false, default_priority: Medium, keywords: [slow, freeze, hang, lag, dheere, laptop, "chal raha"]}
+  - {name: "Hardware > Damage",      kb_ids: [KB08], auto_ticket: true,  default_priority: High,   keywords: [spilled, coffee, liquid, cracked, broken, damage, flickering, "won't turn on"]}
+  - {name: "Printing",               kb_ids: [KB06], auto_ticket: false, default_priority: Low,    keywords: [printer, print, printing]}
+  - {name: "Collaboration > Teams",  kb_ids: [KB07], auto_ticket: false, default_priority: Medium, keywords: [teams, mic, microphone, audio, call]}
+  - {name: "Other",                  kb_ids: [],     auto_ticket: false, default_priority: Low,    keywords: []}

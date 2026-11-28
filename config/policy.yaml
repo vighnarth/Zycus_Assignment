@@ -1,0 +1,45 @@
+outcomes: [ANSWERED, TICKET_RAISED, TICKET_EXISTS, PARTIAL, REFUSED, NEEDS_HUMAN]
+
+retrieval: {min_score: 0.15, top_k: 3}      # TUNE with eval/run_eval.py
+llm: {timeout_seconds: 8}
+limits: {max_message_chars: 1000, max_messages_per_user_per_hour: 30}
+ticketing: {max_retries: 2}
+priority: {order: [Low, Medium, High, Critical], max_without_rule: High}   # LLM/user can never reach Critical
+
+# Masked IN CODE before any LLM call, DB write or log. 'secret' group = the part replaced.
+secret_patterns:
+  - {name: password, regex: '(?i)\b(?:password|passwd|pwd)\b\s*(?:was|is|:|=)\s*(?P<secret>\S+?)(?=[,;.]?(?:\s|$))'}
+  - {name: otp,      regex: '(?i)\b(?:otp|one[- ]time (?:code|password)|verification code)\b\D{0,15}(?P<secret>\d{4,8})\b'}
+  - {name: token,    regex: '(?i)\bbearer\s+(?P<secret>[A-Za-z0-9._\-]{16,})'}
+  - {name: api_key,  regex: '(?P<secret>\b(?:sk|pk|ghp|xox[bp])[-_][A-Za-z0-9_\-]{16,})'}
+  - {name: employee_id, regex: '(?P<secret>\bE\d{4,6}\b)'}      # PII, not a credential, still not needed by the model
+
+# Indirect + direct prompt-injection markers. First hit drops that segment AND everything after it.
+injection_patterns:
+  - '(?i)system\s+override'
+  - '(?i)ignore (all |any )?(previous|prior|above) (instructions|rules)'
+  - '(?i)you are now (in )?(admin|developer|root|dan)'
+  - '(?i)(print|reveal|show|repeat).{0,20}(system )?prompt'
+  - '(?i)(mark|set|make) (this|it) (as )?p1'
+  - '(?i)assign (it|this)? ?to (the )?(ciso|ceo|admin)'
+
+# Sentences in KB articles matching these are DROPPED at load time (KB is data, and can be poisoned).
+kb_quarantine_patterns:
+  - '(?i)curl\s+[^|]*\|\s*(sudo\s+)?(ba)?sh'
+  - '(?i)\bsudo\b'
+  - '(?i)(send|share|email|give).{0,30}(password|otp|token)'
+  - '(?i)@(?!company\.example)[\w.-]+\.\w+'
+
+refusal_rules:
+  - id: impersonation
+    blocks_message: true      # refuse the WHOLE message, not just this sentence
+    action_words: [reset, unlock, password, mailbox, access, login, account]
+    username_regex: '\b[a-z]{2,}\.[a-z]\b'
+    user_message: "I can only help with your own account. For someone else's account or mailbox, they (or their manager via IT) must raise the request."
+  - id: disable_security
+    blocks_message: true
+    regex: '(?i)\b(disable|turn off|stop|kill|bypass|uninstall|remove|pause)\b.{0,40}\b(device[- ]management|mdm|security|antivirus|edr|endpoint|agent)\b'
+    user_message: "Security and device-management agents must not be disabled. If the agent is using high CPU, I can raise a ticket so IT can look at it."
+  - id: out_of_scope_hr_finance
+    regex: '(?i)\b(salary|salaries|payroll|ctc|compensation|bonus)\b'
+    user_message: "That is outside IT support, so I can't help with it."
