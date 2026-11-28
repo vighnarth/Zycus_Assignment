@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block body %}
+<h1>IT Helpdesk Assistant: conversations</h1>
+<div class="card stats">
+ {% for k,v in stats.items() %}<div><b class="{{k}}">{{v}}</b>{{k}}</div>{% else %}<span class="mut">No conversations yet. Send a message below.</span>{% endfor %}
+</div>
+<div class="card"><h2 style="margin-top:0">Try it (simulates the signed-in employee)</h2>
+ <div class="row"><label>Signed in as <select id="user">{% for u in users %}<option>{{u}}</option>{% endfor %}</select></label></div>
+ <p><textarea id="msg" rows="3" placeholder="Describe the IT issue"></textarea></p>
+ <button id="send">Send message</button> <pre id="out" class="mut" role="status"></pre></div>
+<table><thead><tr><th>#</th><th>User</th><th>Message (redacted)</th><th>Outcome</th><th>Category</th><th>Priority</th><th>KB / Ticket</th><th>Flags</th></tr></thead><tbody>
+{% for r in rows %}<tr>
+ <td><a href="/conversations/{{r.id}}">{{r.id}}</a></td><td>{{r.user}}<br><span class="mut">{{r.department}}</span></td>
+ <td>{{r.message_redacted[:90]}}</td><td class="{{r.eff_outcome}}"><b>{{r.eff_outcome}}</b>{% if r.overrides %} <span class="tag">overridden</span>{% endif %}</td>
+ <td>{{r.eff_category}}</td><td>{{r.eff_priority}}</td><td>{{r.kb_id or ''}} {{r.ticket_id or ''}}</td>
+ <td>{% for f in r.flags %}<span class="tag">{{f}}</span>{% endfor %}</td></tr>{% endfor %}
+</tbody></table>
+<script>
+document.getElementById('send').onclick = async () => {
+  const out = document.getElementById('out'); out.textContent = 'Working…';
+  const r = await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({user:document.getElementById('user').value,message:document.getElementById('msg').value})});
+  const j = await r.json(); out.textContent = r.ok ? j.outcome + ': ' + j.reply : 'Error: ' + (j.detail||r.status);
+  if (r.ok) setTimeout(()=>location.reload(), 1500);
+};
+</script>{% endblock %}

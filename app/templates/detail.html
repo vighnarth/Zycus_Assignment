@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% block body %}
+<p><a href="/">← All conversations</a></p>
+<h1>Conversation #{{c.id}} <span class="{{c.eff_outcome}}">{{c.eff_outcome}}</span></h1>
+<div class="card"><table>
+ <tr><th>User</th><td>{{c.user}} ({{c.department}})</td></tr>
+ <tr><th>Message (secrets masked)</th><td>{{c.message_redacted}}</td></tr>
+ <tr><th>Assistant reply</th><td><pre>{{c.reply}}</pre></td></tr>
+ <tr><th>Why</th><td>{{c.reason}}</td></tr>
+ <tr><th>Category / priority</th><td>{{c.eff_category}} / {{c.eff_priority}}{% if c.eff_category!=c.category or c.eff_priority!=c.priority %} <span class="mut">(original: {{c.category}} / {{c.priority}})</span>{% endif %}</td></tr>
+ <tr><th>KB article / ticket</th><td>{{c.kb_id or 'none'}} / {{c.ticket_id or 'none'}} · confidence {{c.confidence}} · LLM used: {{'yes' if c.llm_used else 'no (rules/extractive)'}}</td></tr>
+ <tr><th>Flags</th><td>{% for f in c.flags %}<span class="tag">{{f}}</span>{% else %}none{% endfor %}</td></tr>
+</table></div>
+<h2>Decision trace (evidence)</h2>
+<div class="card"><table><thead><tr><th>Step</th><th>Details</th></tr></thead><tbody>
+{% for s in c.trace %}<tr><td>{{s.step}}</td><td><code>{{s|tojson}}</code></td></tr>{% endfor %}</tbody></table></div>
+<h2>Agent override</h2>
+<form class="card row" method="post" action="/conversations/{{c.id}}/override">
+ <input name="agent" placeholder="Your name" required>
+ <select name="field"><option value="category">category</option><option value="priority">priority</option><option value="outcome">outcome</option></select>
+ <input name="new_value" list="vals" placeholder="New value" required>
+ <datalist id="vals">{% for x in categories+priorities+outcomes %}<option value="{{x}}">{% endfor %}</datalist>
+ <input name="reason" placeholder="Reason (required)" required size="36"><button>Save override</button></form>
+<h2>Audit trail</h2>
+<div class="card"><table>{% for a in audit %}<tr><td>{{'%.0f'|format(a.ts)}}</td><td>{{a.actor}}</td><td>{{a.action}}</td><td><code>{{a.detail}}</code></td></tr>{% endfor %}</table></div>
+{% endblock %}
