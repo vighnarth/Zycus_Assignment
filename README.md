@@ -65,7 +65,20 @@ The dashboard tracks the assistant's operational deflection metric:
 ```
 LLM mode was not verified end-to-end in the time available.
 
+### Screenshots & Dashboard Walkthrough
+
+#### Dashboard with Deflection Metrics & Outcome Filter
 ![dashboard](docs/dashboard.png)
+
+#### Filtered Views & Conversation History
+![dashboard2](docs/dashboard2.png)
+![dashboard3](docs/dashboard3.png)
+
+#### Employee Simulation & Chat Flow
+![amitdashboard](docs/amitdashboard.png)
+![amitdashboard2](docs/amitdashboard2.png)
+
+#### Conversation Audit & Trace
 ![trace](docs/trace.png)
 
 ## Known limitations
