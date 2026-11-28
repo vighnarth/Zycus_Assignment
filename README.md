@@ -35,6 +35,15 @@ Only the masked, injection-stripped message goes to the model (password, OTP, to
 ## Outcomes (config/policy.yaml)
 ANSWERED · TICKET_RAISED · TICKET_EXISTS (no duplicate) · PARTIAL (answered one part, refused another) · REFUSED · NEEDS_HUMAN (ticket system down, creation unconfirmed)
 
+## Reporting
+The dashboard tracks the assistant's operational deflection metric:
+- **Definition**: `Deflection Rate = deflected / (total - refused) * 100` (rounded to 1 decimal place, or 0.0% if the denominator is 0).
+- **Buckets**:
+  - `deflected`: `ANSWERED` + `PARTIAL` (answered without a human).
+  - `ticketed`: `TICKET_RAISED` + `TICKET_EXISTS` + `NEEDS_HUMAN` (escalated to human IT workflows).
+  - `refused`: `REFUSED` (policy violations, impersonation, or out-of-scope topics).
+- **Why refusals are excluded**: Refused requests are not serviceable IT problems. Excluding them prevents policy violations and out-of-scope prompts from distorting the rate of actual IT questions successfully answered without human intervention.
+
 ## Config outside code
 `config/categories.yaml` (categories, keywords, KB mapping, priority floors), `config/policy.yaml` (thresholds, secret/injection/KB-quarantine patterns, refusal rules).
 
@@ -60,6 +69,7 @@ LLM mode was not verified end-to-end in the time available.
 ![trace](docs/trace.png)
 
 ## Known limitations
+- Deflection counts answered conversations, not confirmed resolutions; there is no user feedback signal yet.
 - Regex-based secret/injection detection is bypassable (paraphrase, encodings); an LLM guard would be a second layer.
 - TF-IDF retrieval is lexical (Hinglish relies on tags in `data/kb.json`).
 - Scenario 8 ("Teams is slow") may be answered from the wrong article in rules-only mode.

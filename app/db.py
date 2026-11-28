@@ -59,6 +59,22 @@ class DB:
         with self._c() as c:
             return {r["outcome"]: r["n"] for r in c.execute("SELECT outcome, COUNT(*) n FROM conversations GROUP BY outcome")}
 
+    def deflection_stats(self):
+        counts = self.stats()
+        total = sum(counts.values())
+        deflected = counts.get("ANSWERED", 0) + counts.get("PARTIAL", 0)
+        ticketed = counts.get("TICKET_RAISED", 0) + counts.get("TICKET_EXISTS", 0) + counts.get("NEEDS_HUMAN", 0)
+        refused = counts.get("REFUSED", 0)
+        denominator = total - refused
+        rate = round((deflected / denominator) * 100, 1) if denominator > 0 else 0.0
+        return {
+            "total": total,
+            "deflected": deflected,
+            "ticketed": ticketed,
+            "refused": refused,
+            "deflection_rate": rate,
+        }
+
     def count_recent(self, user: str, seconds: int = 3600) -> int:
         with self._c() as c:
             return c.execute("SELECT COUNT(*) FROM conversations WHERE user=? AND ts>?", (user, time.time() - seconds)).fetchone()[0]

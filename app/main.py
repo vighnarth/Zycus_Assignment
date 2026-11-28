@@ -30,9 +30,16 @@ class ChatIn(BaseModel):
     message: str
 
 @app.get("/")
-def dashboard(request: Request):
+def dashboard(request: Request, outcome: str | None = None):
+    rows = pipe.db.list()
+    active_outcome = outcome if outcome in pipe.p["outcomes"] else None
+    if active_outcome:
+        rows = [r for r in rows if r.get("eff_outcome") == active_outcome]
+    d_stats = pipe.db.deflection_stats()
     return templates.TemplateResponse(request, "dashboard.html", {
-        "rows": pipe.db.list(), "stats": pipe.db.stats(), "users": list(pipe.dir)})
+        "rows": rows, "stats": pipe.db.stats(), "deflection": d_stats,
+        "deflection_stats": d_stats, "users": list(pipe.dir),
+        "outcome": active_outcome, "active_outcome": active_outcome})
 
 @app.post("/api/chat")
 def chat(body: ChatIn):

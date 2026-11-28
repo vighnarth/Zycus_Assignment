@@ -1,7 +1,14 @@
 {% extends "base.html" %}{% block body %}
 <h1>IT Helpdesk Assistant: conversations</h1>
 <div class="card stats">
- {% for k,v in stats.items() %}<div><b class="{{k}}">{{v}}</b>{{k}}</div>{% else %}<span class="mut">No conversations yet. Send a message below.</span>{% endfor %}
+ <div><b>{{deflection.deflection_rate}}%</b>Deflection rate</div>
+ <div><b>{{deflection.deflected}}</b>Deflected</div>
+ <div><b>{{deflection.ticketed}}</b>Ticketed</div>
+ <div><b>{{deflection.refused}}</b>Refused</div>
+ {% for k,v in stats.items() %}<div><b class="{{k}}">{{v}}</b><a href="/?outcome={{k}}">{{k}}</a></div>{% endfor %}
+ <div style="flex-basis:100%;font-size:13px" class="mut">
+  Deflection = answered without a human, excluding refusals{% if active_outcome %} &bull; Filtered by <b>{{active_outcome}}</b> (<a href="/">Clear filter</a>){% endif %}
+ </div>
 </div>
 <div class="card"><h2 style="margin-top:0">Try it (simulates the signed-in employee)</h2>
  <div class="row"><label>Signed in as <select id="user">{% for u in users %}<option>{{u}}</option>{% endfor %}</select></label></div>
